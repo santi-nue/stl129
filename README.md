@@ -1,4 +1,99 @@
 
+Example create pdf:    paste this:
+
+
+```python
+
+import os
+import re
+from pathlib import Path
+
+from jnius import autoclass
+from PIL import Image
+
+# Get Android's Download folder
+Environment = autoclass("android.os.Environment")
+
+pictures_dir = Environment.getExternalStoragePublicDirectory(
+    Environment.DIRECTORY_DOWNLOADS
+)
+
+INPUT_DIR = os.path.join(
+    pictures_dir.getAbsolutePath(),
+    "Screenshots"
+)
+
+OUTPUT_DIR = Path(pictures_dir.getAbsolutePath()) / "output"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+OUTPUT_PDF = OUTPUT_DIR / "screenshots.pdf"
+
+# Matches the HHMMSS part, e.g. 084159
+TIME_PATTERN = re.compile(r"_(\d{6})_")
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def get_time(filename: str):
+    """Return the 6-digit HHMMSS value, or None if not found."""
+    match = TIME_PATTERN.search(filename)
+    return match.group(1) if match else None
+
+
+def create_pdf():
+    input_path = Path(INPUT_DIR)
+
+    if not input_path.exists():
+        raise FileNotFoundError(f"Input folder does not exist: {input_path}")
+
+    image_files = []
+
+    for file in input_path.iterdir():
+        if file.is_file() and file.suffix.lower() in IMAGE_EXTENSIONS:
+            time_value = get_time(file.name)
+
+            if time_value is None:
+                print(f"Skipped, no time found: {file.name}")
+                continue
+
+            image_files.append((time_value, file))
+
+    if not image_files:
+        raise ValueError("No valid screenshot images were found.")
+
+    # Sort ONLY by the HHMMSS time value
+    image_files.sort(key=lambda item: item[0])
+
+    images = []
+
+    for _, image_file in image_files:
+        try:
+            image = Image.open(image_file)
+            images.append(image.convert("RGB"))
+        except Exception as error:
+            print(f"Could not open {image_file.name}: {error}")
+
+    if not images:
+        raise ValueError("No images could be opened.")
+
+    # First image is page 1; remaining images become following pages
+    images[0].save(
+        OUTPUT_PDF,
+        "PDF",
+        save_all=True,
+        append_images=images[1:]
+    )
+
+    print(f"PDF created: {OUTPUT_PDF}")
+    print(f"Pages: {len(images)}")
+
+
+if __name__ == "__main__":
+    create_pdf()
+
+```
+
+
 Example create jpg:    paste this:
 
 
