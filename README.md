@@ -15,7 +15,7 @@ from PIL import Image
 Environment = autoclass("android.os.Environment")
 
 pictures_dir = Environment.getExternalStoragePublicDirectory(
-    Environment.DIRECTORY_DOWNLOADS
+    Environment.DIRECTORY_PICTURES
 )
 
 INPUT_DIR = os.path.join(
